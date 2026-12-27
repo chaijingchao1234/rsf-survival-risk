@@ -19,8 +19,7 @@ ui <- fluidPage(
     tags$link(rel = "stylesheet", href = "style.css")
   ),
   div(class = "wrap",
-    div(class = "brand", span(class = "mark", "RSF"), "随机生存森林",
-      span(class = "status", "研究演示 · 仅限模拟数据")),
+    div(class = "brand", span(class = "mark", "RSF"), "随机生存森林"),
     h1("生存风险预测"),
     p(class = "leadtext", "选择预测结局，按研究数据的原始编码填写。所有必填项选齐后，结果自动更新。"),
     div(class = "layout",
@@ -31,20 +30,15 @@ ui <- fluidPage(
           selected = "OS", inline = TRUE),
         div(class = "gridfields", unname(fields[vars$OS])),
         conditionalPanel("input.endpoint == 'DFS'",
-          div(class = "gridfields", unname(fields[extra]))),
-        div(class = "hint", "数字为类别编码。AGE 需输入年龄分组编码，Ki67 需输入分组编码。请仅使用模拟数据，勿提交真实患者信息。")
+          div(class = "gridfields", unname(fields[extra])))
       ),
       div(class = "card results",
         div(class = "rowtop", h3("预测结果"), textOutput("count", inline = TRUE)),
         radioButtons("year", "关注时点", setNames(years, paste0(years, " 年")),
           selected = 5, inline = TRUE),
-        uiOutput("result"),
-        tags$details(tags$summary("风险分组与模型说明"),
-          p("风险为 1 减去对应时点的预测生存概率。低、中、高组按训练集 588 人在同一结局、同一时点的回代预测风险三等分。具体界值随时点变化。"),
-          p("模型仅做过内部验证，验证集 249 人。研究分组未经临床阈值验证。请确认编码与原研究一致。"))
+        uiOutput("result")
       )
-    ),
-    div(class = "foot", "仅用于研究与模型演示，不能单独用于诊断、治疗或随访决策。")
+    )
   )
 )
 
@@ -101,11 +95,10 @@ server <- function(input, output, session) {
     r <- risk()
     cuts <- bundle$cuts[[end]]
     groups <- c("低风险", "中风险", "高风险")[1 + (r > cuts[1, ]) + (r > cuts[2, ])]
-    last <- max(bundle$models[[end]]$unique.death.times)
     rows <- list()
     for (i in seq_along(years)) {
       rows[[i]] <- tags$tr(class = if (i == j) "focus",
-        tags$td(paste0(years[i], " 年", if (i == 4) "*" else "")),
+        tags$td(paste0(years[i], " 年")),
         tags$td(sprintf("%.2f%%", 100 * r[i])),
         tags$td(sprintf("%.2f%%", 100 * (1 - r[i]))), tags$td(groups[i]))
     }
@@ -115,8 +108,7 @@ server <- function(input, output, session) {
         div(class = "number", sprintf("%.2f%%", 100 * r[j]), span(groups[j])),
         sprintf("该时点分组界值为 %.2f%% 和 %.2f%%", 100 * cuts[1, j], 100 * cuts[2, j])),
       tags$table(tags$thead(tags$tr(tags$th("时点"), tags$th("事件风险"),
-        tags$th("生存概率"), tags$th("分组"))), tags$tbody(rows)),
-      div(class = "hint", sprintf("* 最后事件时间为第 %d 个月，10 年结果沿用该时点的估计，请谨慎解读。", last))
+        tags$th("生存概率"), tags$th("分组"))), tags$tbody(rows))
     )
   })
 }
